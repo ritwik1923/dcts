@@ -1,0 +1,21 @@
+# Phase 1 only needs Postgres. No Kafka, no Redis (that's Phase 2).
+services:
+  postgres:
+    image: postgres:15
+    container_name: dcts-phase1-pg
+    environment:
+      POSTGRES_USER: dcts
+      POSTGRES_PASSWORD: dcts
+      POSTGRES_DB: dcts
+    ports:
+      - "5432:5432"
+    volumes:
+      - dcts_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dcts"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dcts_pg_data:

@@ -1,0 +1,4 @@
+bin/
+.pgdata/
+web/node_modules/
+.env
