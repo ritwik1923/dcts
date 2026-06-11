@@ -1,0 +1,11 @@
+# Keep the build context small and never ship secrets or local artifacts.
+.git
+.env
+bin/
+.pgdata/
+web/node_modules/
+web/dist/
+**/*_test.go
+docs/
+test_tools/
+*.md

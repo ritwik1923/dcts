@@ -7,6 +7,7 @@ import MetricsPanel from "./MetricsPanel";
 import ConstraintsPanel from "./ConstraintsPanel";
 import ActionHistory from "./ActionHistory";
 import TopologyPanel from "./TopologyPanel";
+import AISuggestionPanel from "./AISuggestionPanel";
 
 interface Props {
   assetId: string;
@@ -191,7 +192,7 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-100">
-      <div className="mx-auto max-w-5xl p-6">
+      <div className="mx-auto max-w-7xl p-6">
         <div className="mb-4 flex items-center justify-between">
           <button onClick={onClose} className="text-sm font-medium text-indigo-600 hover:underline">
             ← Back to dashboard
@@ -250,32 +251,40 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
         {!twin ? (
           <p className="text-slate-500">Loading…</p>
         ) : (
-          <div className="space-y-4">
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900">{twin.asset_id}</h2>
-                  <p className="text-sm text-slate-500">
-                    {twin.type} · {twin.location}
-                  </p>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <div className="min-w-0 flex-1 space-y-4">
+              <section className="rounded-xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl font-semibold text-slate-900">{twin.asset_id}</h2>
+                    <p className="text-sm text-slate-500">
+                      {twin.type} · {twin.location}
+                    </p>
+                  </div>
+                  <span className={`flex items-center gap-2 text-sm font-medium ${s.text}`}>
+                    <span className={`h-3 w-3 rounded-full ${s.dot}`} /> {s.label}
+                  </span>
                 </div>
-                <span className={`flex items-center gap-2 text-sm font-medium ${s.text}`}>
-                  <span className={`h-3 w-3 rounded-full ${s.dot}`} /> {s.label}
-                </span>
-              </div>
-              <div className="mt-2 text-xs text-slate-400">
-                Window {twin.window_state.points_in_window}/{twin.window_state.window_full_at} ·
-                last update {new Date(twin.last_updated_timestamp).toLocaleTimeString()}
-                {twin.window_state.is_dirty && " · analysis pending"}
-              </div>
-            </section>
+                <div className="mt-2 text-xs text-slate-400">
+                  Window {twin.window_state.points_in_window}/{twin.window_state.window_full_at} ·
+                  last update {new Date(twin.last_updated_timestamp).toLocaleTimeString()}
+                  {twin.window_state.is_dirty && " · analysis pending"}
+                </div>
+              </section>
 
-            <TopologyPanel assetId={assetId} />
-            <MetricsPanel twin={twin} />
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <ConstraintsPanel twin={twin} />
-              <ActionHistory assetId={assetId} />
+              <TopologyPanel assetId={assetId} />
+              <MetricsPanel twin={twin} />
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <ConstraintsPanel twin={twin} />
+                <ActionHistory assetId={assetId} />
+              </div>
             </div>
+
+            <aside className="lg:w-96 lg:shrink-0">
+              <div className="lg:sticky lg:top-6">
+                <AISuggestionPanel assetId={assetId} />
+              </div>
+            </aside>
           </div>
         )}
       </div>
