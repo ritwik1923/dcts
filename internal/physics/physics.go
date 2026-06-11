@@ -116,7 +116,14 @@ func simulateTopology(p domain.Proposal, st domain.AssetState, temp, humidity, a
 			Reason:    fmt.Sprintf("Activating backup %s (%s) adds redundancy and relieves load.", p.ResourceID, connType)}
 	}
 
-	// disconnect_resource: never remove the last active supply of its type.
+	// disconnect_resource: a DEGRADED node always comes out of service — it isn't reliably
+	// serving anyway, so removing it never makes things worse (it may even be safer).
+	if node, ok := topo.ConnectedByID(p.ResourceID); ok && node.Degraded() {
+		return domain.Verdict{Passed: true, Confidence: 0.9,
+			Predicted: predicted(temp, humidity, airflow, power),
+			Reason:    fmt.Sprintf("Removing degraded %s %s from service.", connType, p.ResourceID)}
+	}
+	// Otherwise never remove the last active (healthy) supply of its type.
 	if topo.ActiveCount(connType) <= 1 {
 		return domain.Verdict{Passed: false, Confidence: 0.95,
 			Reason: fmt.Sprintf("Cannot disconnect the only active %s supply.", connType)}

@@ -66,12 +66,27 @@ func TestDisconnectResource(t *testing.T) {
 		t.Fatalf("disconnect that strands load should fail")
 	}
 
-	// Disconnecting the only active supply of its type -> reject.
+	// Disconnecting the only active (healthy) supply of its type -> reject.
 	onePDU := domain.Topology{Connected: []domain.SupplyNode{{ID: "pdu1", ConnectionType: "power", Active: true}}}
 	v = sim.Simulate(context.Background(),
 		domain.Proposal{ActionType: domain.ActionDisconnectResource, ResourceID: "pdu1", ConnectionType: "power"},
 		baseState(onePDU, 2), 5)
 	if v.Passed {
-		t.Fatalf("disconnecting the last power supply should fail")
+		t.Fatalf("disconnecting the last healthy power supply should fail")
+	}
+
+	// A DEGRADED node always comes out of service, even as the last active supply.
+	degradedPump := domain.Topology{Connected: []domain.SupplyNode{{
+		ID: "wp1", ConnectionType: "coolant", Active: true,
+		Metrics: domain.StateMetrics{
+			"water_intake": {V: 52, TS: time.Now()},
+			"water_outlet": {V: 18, TS: time.Now()}, // collapsed -> degraded
+		},
+	}}}
+	v = sim.Simulate(context.Background(),
+		domain.Proposal{ActionType: domain.ActionDisconnectResource, ResourceID: "wp1", ConnectionType: "coolant"},
+		baseState(degradedPump, 2), 5)
+	if !v.Passed {
+		t.Fatalf("disconnecting a degraded last pump should pass; got %q", v.Reason)
 	}
 }

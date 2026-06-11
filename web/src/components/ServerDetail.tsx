@@ -122,19 +122,55 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
     return () => clearInterval(t);
   }, [activeLevel, assetId, assetType]);
 
-  // Simulate a failing primary pump (WP1): outlet flow collapses vs intake. The server's
-  // next analysis detects the degradation and fails over to WP2, then schedules WP1
-  // maintenance. Also nudges the server so the analysis window fills.
-  async function degradeWP1() {
+  // Fault THIS asset, whatever its type: a pump's outlet collapses vs intake (blockage),
+  // a PDU's outtake collapses vs intake (delivery fault), or a server is driven into a
+  // critical overheat. If this asset supplies any servers, those targets are nudged so
+  // they re-analyse and react (fail over to a backup, alert, or schedule maintenance).
+  async function degrade() {
     setBusy(true);
     try {
-      await sendBurst("wp1", [
-        ["water_intake", 52, "l/min"],
-        ["water_outlet", 18, "l/min"],
-        ["water_capacity", 60, "l/min"],
-        ["outlet_temp", 46, "celsius"],
-      ], 4);
-      await sendBurst(assetId, readingsFor("mid", assetType), 8);
+      let readings: [string, number, string][];
+      if (assetType === "water-pump") {
+        readings = [
+          ["water_intake", 52, "l/min"],
+          ["water_outlet", 18, "l/min"],
+          ["water_capacity", 60, "l/min"],
+          ["outlet_temp", 46, "celsius"],
+        ];
+      } else if (assetType === "pdu") {
+        readings = [
+          ["power_intake", 4500, "w"],
+          ["power_outtake", 1500, "w"],
+          ["current_wattage", 4400, "w"],
+          ["power_capacity", 5000, "w"],
+        ];
+      } else {
+        // Server (or anything else): push it past its thermal/power limits.
+        readings = [
+          ["temperature", 96, "celsius"],
+          ["power", 5.4, "kw"],
+          ["airflow", 9000, "m3/h"],
+          ["humidity", 80, "percent"],
+          ["vibration", 215, "hz"],
+          ["workload", 99, "percent"],
+        ];
+      }
+      await sendBurst(assetId, readings, 8);
+      // Propagate the fault to connected assets: a failing pump/PDU degrades the servers
+      // it feeds, so push those targets into a high-stress (hot / power-strained) state.
+      // Their next analysis then both detects the supply degradation AND sees the rising
+      // load, and responds — failing over to a backup, alerting, scheduling maintenance.
+      if (assetType === "water-pump" || assetType === "pdu") {
+        try {
+          const dc = await api.getDataCenter();
+          const targets = [
+            ...new Set(dc.edges.filter((e) => e.supply_asset_id === assetId).map((e) => e.target_asset_id)),
+          ];
+          await Promise.all(targets.map((t) => sendBurst(t, readingsFor("high", "server"), 8)));
+        } catch {
+          /* no topology / offline — the target's own stream will pick it up next cycle */
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -194,11 +230,12 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
               </span>
             )}
             <button
-              onClick={degradeWP1}
+              onClick={degrade}
               disabled={busy}
+              title="Inject a fault into this asset (and make anything it feeds react)"
               className="rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-50"
             >
-              Degrade WP1
+              Degrade
             </button>
             <button
               onClick={remove}

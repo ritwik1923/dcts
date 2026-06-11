@@ -99,6 +99,9 @@ type Repo interface {
 	// IsSupplyNode reports whether the asset is a supply node in some graph; such
 	// nodes are evaluated as part of their target's analysis, not independently.
 	IsSupplyNode(ctx context.Context, id string) (bool, error)
+	// HasOpenMaintenance reports whether a Pending maintenance command already exists for
+	// a resource, so the same degraded unit isn't re-flagged every cycle.
+	HasOpenMaintenance(ctx context.Context, resourceID string) (bool, error)
 }
 
 type Optimizer struct {
@@ -177,6 +180,13 @@ func (o *Optimizer) Analyze(ctx context.Context, assetID string) {
 		// schedule_maintenance is human-in-the-loop: it passes the gate but is parked
 		// as Pending for an operator to approve, not auto-dispatched (req §4-C).
 		if proposal.ActionType == domain.ActionMaintenance {
+			// Don't re-flag a unit that already has an open maintenance ticket.
+			if proposal.ResourceID != "" {
+				if open, _ := o.repo.HasOpenMaintenance(ctx, proposal.ResourceID); open {
+					_ = o.repo.ClearDirty(ctx, state.ID)
+					return
+				}
+			}
 			o.park(ctx, ids, state, proposal, &verdict, "Maintenance proposed; awaiting operator approval",
 				res.Turns, start, false)
 			return

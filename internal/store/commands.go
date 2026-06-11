@@ -161,6 +161,20 @@ func (s *Store) Reject(ctx context.Context, id, reason string) (bool, error) {
 	return tag.RowsAffected() > 0, err
 }
 
+// HasOpenMaintenance reports whether a Pending schedule_maintenance command already
+// exists for the given resource (the supply node id in proposed_action.resource_id), so
+// the optimizer doesn't re-flag the same degraded unit every analysis cycle.
+func (s *Store) HasOpenMaintenance(ctx context.Context, resourceID string) (bool, error) {
+	var exists bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM action_commands
+			WHERE status='Pending'
+			  AND proposed_action->>'action_type'='schedule_maintenance'
+			  AND proposed_action->>'resource_id'=$1)`, resourceID).Scan(&exists)
+	return exists, err
+}
+
 func (s *Store) InsertTraining(ctx context.Context, assetID string, p domain.Proposal,
 	stateSnapshot domain.StateMetrics, verdict domain.Verdict, model string, turns int) error {
 	snap, _ := json.Marshal(stateSnapshot)

@@ -119,6 +119,29 @@ type SupplyNode struct {
 	Metrics        StateMetrics `json:"-"`
 }
 
+// Degraded reports whether the node's output has collapsed relative to its intake — a
+// pump's outlet (blockage / failing impeller) or a PDU's outtake (delivery fault). A
+// degraded node isn't reliably serving, so it must be taken out of service and serviced.
+func (n SupplyNode) Degraded() bool {
+	inKey, outKey := "water_intake", "water_outlet"
+	if n.ConnectionType == "power" {
+		inKey, outKey = "power_intake", "power_outtake"
+	}
+	intake := n.Metrics.Val(inKey, 0)
+	out := n.Metrics.Val(outKey, intake)
+	return intake > 0 && out < 0.6*intake
+}
+
+// ConnectedByID returns the connected supply with the given id, if present.
+func (t Topology) ConnectedByID(id string) (SupplyNode, bool) {
+	for _, n := range t.Connected {
+		if n.ID == id {
+			return n, true
+		}
+	}
+	return SupplyNode{}, false
+}
+
 // Topology is the target asset's resource graph: active supplies plus available
 // (registered-but-inactive) backups. Populated only for target (server) assets.
 type Topology struct {

@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"time"
-
 	"dcts/internal/config"
 	"dcts/internal/domain"
 )
@@ -100,34 +99,39 @@ func (f *Fake) graphAction(s domain.AssetState, temp, power float64, p *domain.P
 		return nil // not a graph target
 	}
 
-	// 1. Failover: a connected coolant pump whose outlet collapsed vs intake is
-	//    degrading. Bring an available backup online first.
-	if deg, ok := degradedCoolant(topo.Connected); ok {
-		if bk, has := topo.Backup("coolant"); has {
+	// A degraded supply (coolant pump or power PDU) must come OUT OF SERVICE — it can't be
+	// trusted to serve. Policy: bring a backup online first if one exists (so the target
+	// isn't stranded), then disconnect the degraded unit unconditionally — even if it's the
+	// last of its kind (the physics gate permits removing a degraded node).
+	for _, ct := range []string{"coolant", "power"} {
+		deg, ok := degradedNode(topo.Connected, ct)
+		if !ok {
+			continue
+		}
+		// 1. Fail over to an available backup first, so the target keeps service.
+		if bk, has := topo.Backup(ct); has {
 			p.ActionType = domain.ActionConnectResource
-			p.ResourceID, p.ConnectionType = bk.ID, "coolant"
-			p.Rationale = fmt.Sprintf("Pump %s outlet has collapsed (intake %.0f → outlet %.0f L/min); "+
-				"activating backup %s before failing it over.",
-				deg.ID, deg.Metrics.Val("water_intake", 0), deg.Metrics.Val("water_outlet", 0), bk.ID)
+			p.ResourceID, p.ConnectionType = bk.ID, ct
+			p.Rationale = fmt.Sprintf("Failover: %s — activating backup %s %s before taking it offline.",
+				degradeReason(deg), supplyKind(ct), bk.ID)
 			return p
 		}
-		// 2. Backup already online and a redundant coolant supply exists → detach the
-		//    degraded pump.
-		if topo.ActiveCount("coolant") > 1 {
-			p.ActionType = domain.ActionDisconnectResource
-			p.ResourceID, p.ConnectionType = deg.ID, "coolant"
-			p.Rationale = fmt.Sprintf("Backup cooling is online; detaching degraded pump %s for service.", deg.ID)
-			return p
-		}
+		// 2. No backup left to bring online → take the degraded unit out of service now.
+		p.ActionType = domain.ActionDisconnectResource
+		p.ResourceID, p.ConnectionType = deg.ID, ct
+		p.Rationale = fmt.Sprintf("Taking degraded %s %s out of service (%s).",
+			supplyKind(ct), deg.ID, degradeReason(deg))
+		return p
 	}
-	// 3. A degraded pump that is already detached (idle) → flag it for maintenance
-	//    (parked Pending for an operator).
-	if deg, ok := degradedCoolant(topo.Available); ok {
-		if _, stillConnected := degradedCoolant(topo.Connected); !stillConnected {
+	// 3. A degraded unit now on standby (failed over / taken offline) → flag it for
+	//    maintenance, parked Pending for an operator to acknowledge.
+	for _, ct := range []string{"coolant", "power"} {
+		if deg, ok := degradedNode(topo.Available, ct); ok {
 			p.ActionType = domain.ActionMaintenance
 			p.ResourceID = deg.ID
 			p.TargetValue = 24 // schedule within 24h
-			p.Rationale = fmt.Sprintf("Pump %s shows reduced outlet flow; schedule maintenance within 24h.", deg.ID)
+			p.Rationale = fmt.Sprintf("%s %s is out of service after degradation (%s); schedule maintenance within 24h.",
+				supplyKind(ct), deg.ID, degradeReason(deg))
 			return p
 		}
 	}
@@ -172,20 +176,34 @@ func (f *Fake) graphAction(s domain.AssetState, temp, power float64, p *domain.P
 	return nil
 }
 
-// degradedCoolant finds a coolant supply whose outlet flow has dropped well below its
-// intake (a partial blockage / failing impeller).
-func degradedCoolant(nodes []domain.SupplyNode) (domain.SupplyNode, bool) {
+// degradedNode finds a supply node of the given connection type whose output has dropped
+// well below its intake — a pump's outlet collapsing (blockage / failing impeller) or a
+// PDU's outtake collapsing relative to grid intake (a delivery fault).
+func degradedNode(nodes []domain.SupplyNode, connType string) (domain.SupplyNode, bool) {
 	for _, n := range nodes {
-		if n.ConnectionType != "coolant" {
-			continue
-		}
-		intake := n.Metrics.Val("water_intake", 0)
-		outlet := n.Metrics.Val("water_outlet", intake)
-		if intake > 0 && outlet < 0.6*intake {
+		if n.ConnectionType == connType && n.Degraded() {
 			return n, true
 		}
 	}
 	return domain.SupplyNode{}, false
+}
+
+// supplyKind is the human label for a connection type.
+func supplyKind(connType string) string {
+	if connType == "power" {
+		return "PDU"
+	}
+	return "pump"
+}
+
+// degradeReason describes, in operator-readable terms, what went wrong with a supply node.
+func degradeReason(n domain.SupplyNode) string {
+	if n.ConnectionType == "power" {
+		return fmt.Sprintf("PDU %s shows an abnormal power ratio (intake %.0f W → outtake %.0f W), indicating a delivery fault",
+			n.ID, n.Metrics.Val("power_intake", 0), n.Metrics.Val("power_outtake", 0))
+	}
+	return fmt.Sprintf("pump %s outlet has collapsed (intake %.0f → outlet %.0f L/min), indicating a blockage or failing impeller",
+		n.ID, n.Metrics.Val("water_intake", 0), n.Metrics.Val("water_outlet", 0))
 }
 
 func token() string {
