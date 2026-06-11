@@ -1,83 +1,169 @@
-# DCTS — Phase 1 (Go)
+# DCTS — Data-Centre Twin & Scheduler
 
-A single-process digital twin for a small fleet of data-center assets. Telemetry is
-appended to an immutable Postgres **events** log (write path); an in-process
-**projector** folds it into `digital_twin_state` (read path); a **ReAct optimizer**
-proposes control actions and a deterministic **physics gate** validates every proposal
-before dispatch.
+DCTS is a digital-twin control plane for a data centre. It ingests live telemetry from
+servers and their supply equipment (water pumps, power-distribution units), keeps a
+real-time model of each asset, and lets an AI agent **orchestrate the physical resource
+graph** — bringing backup cooling/power online under load, pruning it when idle, and
+failing over degraded equipment — with a deterministic safety gate validating every
+action before it takes effect.
 
-> **No Kafka, no Redis** — that's [Phase 2](docs/architecture.md). The swap points
-> (`LLMClient`, `Simulator`, the event stream) are Go interfaces, so Phase 2 is an
-> adapter swap, not a rewrite. Design docs: [docs/phase1/](docs/phase1/).
+Everything runs as a **single Go binary** that serves both the REST API and an embedded
+React dashboard. The only external dependency is PostgreSQL.
 
-## Stack
+---
 
-Go 1.26 · PostgreSQL · `net/http` (stdlib router) · `pgx/v5` · CQRS + Event Sourcing ·
-React + TypeScript + Vite + Tailwind dashboard (embedded in the binary).
-
-## Layout
+## How it works
 
 ```
-cmd/dcts/            composition root: wires seams, starts HTTP + projector + scheduler
+ telemetry (HTTP)              ┌──────────────┐
+   POST /telemetry  ──────────▶│  events log  │  append-only source of truth
+                               └──────┬───────┘
+                                      │  projector folds events
+                                      ▼
+                               ┌──────────────┐
+                               │ digital twin │  current metrics per asset
+                               └──────┬───────┘
+                          window full │ (enough new points)
+                                      ▼
+                               ┌──────────────┐   propose    ┌────────────┐
+                               │  optimizer   │ ───────────▶ │  AI agent  │
+                               │ (Observe →   │ ◀─────────── │ (built-in  │
+                               │  Reason →    │   action     │ or Mistral)│
+                               │  Act)        │              └────────────┘
+                               └──────┬───────┘
+                                      │ validate
+                                      ▼
+                               ┌──────────────┐  pass → apply + dispatch
+                               │ physics gate │  fail → hold for operator review
+                               └──────────────┘
+```
+
+**Event-sourced core.** Telemetry is appended to an immutable `events` log. A projector
+folds those events into each asset's current state (the "digital twin"). Because state is
+derived, it can be rebuilt from the log at any time.
+
+**The resource graph.** A server is connected to the equipment that supplies it — water
+pumps over *coolant* edges and PDUs over *power* edges. Each connection can be **active**
+(serving) or a **standby backup**. Nodes are colour-coded by health (green / amber / red).
+
+**AI orchestration.** When an asset accumulates enough new telemetry, the optimizer runs
+an Observe → Reason → Act cycle. The AI agent proposes one action; a deterministic physics
+gate simulates it and only safe actions are applied. The agent can:
+
+- **connect / disconnect resources** — add a backup pump or PDU when a server nears its
+  thermal or power limit, and shed redundant ones when load subsides (to save energy);
+- **fail over degraded equipment** — when a pump's outlet flow or a PDU's power delivery
+  collapses, bring a backup online, take the failing unit **out of service**, and raise a
+  **maintenance** request for an operator;
+- **alert** operators when something needs attention and can't be auto-mitigated.
+
+Actions that pass the gate are applied automatically; anything needing a human (e.g.
+maintenance) is held as **Pending** for one-click approve/reject in the dashboard.
+
+---
+
+## Tech stack
+
+- **Backend:** Go · `net/http` · `pgx/v5` · PostgreSQL · event sourcing + CQRS
+- **Frontend:** React · TypeScript · Vite · Tailwind · Recharts (embedded in the binary)
+- **AI:** a deterministic built-in engine (no API key needed) or **Mistral**, swappable
+  by configuration
+
+## Project layout
+
+```
+cmd/dcts/        entry point — wires everything together and starts the server
 internal/
-  config/            env-driven settings (fleet/workers/timing are config, not code)
-  domain/            core types + seam interfaces (LLMClient, Simulator) — depends on nothing
-  store/             the only SQL; CQRS write/read split; transactional fold (shared, DRY)
-  physics/           deterministic gate — implements domain.Simulator
-  llm/               reasoning seam — Fake (offline) + real Mistral ReAct behind domain.LLMClient
-  projector/         tails events, folds into the twin (Kafka-consumer stand-in)
-  scheduler/         per-asset coalescing + bounded worker pool
-  optimizer/         the ReAct cycle: Observe → Reason → Act(gate) → Observe
-  api/               thin REST handlers + embedded SPA serving (docs/phase1/api.md)
-  web/               go:embed of the built dashboard (internal/web/dist)
-web/                 React + TS dashboard source (Vite); builds into internal/web/dist
-test_tools/          Python load generator (25 rps × N s)
+  domain/        core types and the swappable interfaces (AI agent, physics gate)
+  store/         all SQL — the events log, twin state, and resource graph
+  projector/     folds the events log into twin state
+  scheduler/     decides which assets to analyse, with a bounded worker pool
+  optimizer/     the Observe → Reason → Act analysis cycle
+  llm/           the AI agent: built-in engine + Mistral, behind one interface
+  physics/       the deterministic safety gate
+  api/           REST handlers + serves the embedded dashboard
+web/             React dashboard source (built into the binary)
 ```
 
-## Run
+---
+
+## Getting started
+
+### Prerequisites
+
+- **Go** 1.26+
+- **Node** 20+
+- **PostgreSQL** (a local instance, or Docker)
+
+### Run locally
 
 ```bash
-# 1. Postgres (any instance works; point DATABASE_URL at it)
-docker compose up -d postgres            # if docker is available, OR use a local cluster
-
+# 1. Start PostgreSQL (or point DATABASE_URL at your own instance)
+docker compose up -d postgres
 export DATABASE_URL="postgres://dcts:dcts@localhost:5432/dcts?sslmode=disable"
 
-# 2. Build the dashboard + backend, then run (UI is embedded in the binary)
-make build                               # npm build -> internal/web/dist, then go build
-make run-phase1                          # -> http://localhost:8080  (dashboard + API)
+# 2. Build the dashboard + backend and run (the UI is embedded in the binary)
+make build
+make run                      # → http://localhost:8080
 
-# 3. Drive it
-make smoke                               # test_tools load generator, 25 rps
+# 3. Open the dashboard
+open http://localhost:8080
 ```
 
-`go test ./...` and `go vet ./...` for checks. For frontend hot-reload during
-development: `make web-dev` (Vite on :5173, proxies `/api` to the backend on :8080).
+The database schema is created automatically on first start — no migration step.
 
-## Dashboard
+### Frontend development (hot reload)
 
-A single-binary React UI is served at `/` and talks to the API under `/api`:
+```bash
+make run        # backend on :8080 (in one terminal)
+make web-dev    # Vite dev server on :5173, proxying /api to the backend
+```
 
-- **Dashboard** — server cards with green/amber/red status from current metrics vs. limits
-- **Detail view** — live metric charts (Recharts), constraint progress bars, and the
-  LLM action history with one-click **Approve / Reject** for `Pending` commands
-- **Add Server** modal, **Delete Server**, and a **Send Test Telemetry** button (demo)
+### Tests
 
-Real-time updates use polling (3–5 s); WebSocket streaming is the Phase 2 upgrade.
+```bash
+go test ./...
+go vet ./...
+```
 
-## Key configuration (env)
+---
 
-| Var | Default | Meaning |
-|-----|---------|---------|
-| `DATABASE_URL` | `postgres://dcts:dcts@localhost:5432/dcts` | Postgres DSN |
-| `WINDOW_SIZE` | `30` | points per asset before an analysis triggers |
-| `WORKER_POOL_SIZE` | `0` (= #assets) | analysis concurrency |
-| `LLM_PROVIDER` | `fake` | `fake` (offline) or `mistral` |
-| `LLM_LATENCY_MS` / `SIM_LATENCY_MS` | `0` | emulate the ~30s LLM / ~20s gate budget |
+## Using the dashboard
 
-## What's verified working
+1. **Add a server** from the top bar, then open it.
+2. Switch to the **Orchestration** view and click **Configure topology** → *Quick demo
+   setup* to create water pumps and PDUs and wire them to the server (or map your own).
+3. Drive the simulation from a server's detail page:
+   - **Low / Mid / High** stream a workload level — push **High** and watch the AI bring a
+     backup pump/PDU online; drop to **Low** and watch it prune the redundant ones.
+   - **Degrade** injects a fault into the asset you're viewing. Degrade a pump or PDU and
+     its connected server reacts — failing over to a backup, taking the bad unit out of
+     service, and scheduling maintenance.
+4. The **AI Orchestration Feed** and the animated graph show each decision live; **Pending**
+   actions (like maintenance) can be approved or rejected inline.
 
-Ingest → projector fold (idempotent, timestamp-guarded) → twin · window → scheduler →
-optimizer → physics gate · gate **pass** → Approved + dispatched · gate **fail** →
-Pending + operator review + training datum · operator approve/reject · `/debug/replay`
-rebuilds the twin from events identically (Event Sourcing) · standard error codes
-(400/404/409).
+---
+
+## Configuration
+
+All settings are environment variables (a local `.env` file is also read).
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DATABASE_URL` | `postgres://dcts:dcts@localhost:5432/dcts` | PostgreSQL connection string |
+| `HTTP_ADDR` | `:8080` | address the server listens on |
+| `LLM_PROVIDER` | `fake` | AI engine: `fake` (built-in, offline) or `mistral` |
+| `MISTRAL_API_KEY` | — | required when `LLM_PROVIDER=mistral` |
+| `WINDOW_SIZE` | `30` | new telemetry points per asset before an analysis runs |
+| `WORKER_POOL_SIZE` | `0` (= asset count) | concurrent analyses |
+
+Without a Mistral key the built-in engine runs everything deterministically, so the whole
+system works offline.
+
+---
+
+## Deployment
+
+A multi-stage [Dockerfile](Dockerfile) builds the dashboard, embeds it in the Go binary,
+and produces a small runtime image. See **[DEPLOY-fly.md](DEPLOY-fly.md)** for a complete
+guide to deploying on Fly.io (the image runs on any container host + managed PostgreSQL).
