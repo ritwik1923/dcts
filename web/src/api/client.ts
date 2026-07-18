@@ -11,9 +11,15 @@ export interface EdgeInput {
 const BASE = "/api";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (!headers.has("X-Correlation-ID")) {
+    headers.set("X-Correlation-ID", crypto.randomUUID());
+  }
+
   const res = await fetch(BASE + path, {
-    headers: { "Content-Type": "application/json" },
     ...init,
+    headers,
   });
   if (!res.ok) {
     let detail = res.statusText;

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DCTS Documentation Hub</title>
+  <meta name="description" content="DCTS — Digital Control Twin System documentation hub with collapsible phase-wise sections." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #181c27; --surface2: #1e2233;
+      --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.15);
+      --text: #e2e8f0; --text-muted: #8892a4; --text-dim: #5a6378;
+      --accent: #6c63ff; --accent-glow: rgba(108,99,255,0.25);
+      --accent2: #00d4aa; --accent3: #ff6b6b; --accent4: #ffd93d;
+      --phase1: #6c63ff; --phase2: #00d4aa; --phase3: #ff6b6b;
+      --radius: 12px; --radius-sm: 8px; --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+    ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: #2d3348; border-radius: 3px; } ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 260px; min-width: 260px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .sidebar-logo { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+    .sidebar-logo .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .sidebar-section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); padding: 12px 8px 6px; }
+    .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted); font-size: 14px; font-weight: 500; transition: all 0.15s ease; text-decoration: none; border: 1px solid transparent; }
+    .sidebar-item:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+    .sidebar-item.active { background: var(--accent-glow); color: var(--accent); border-color: rgba(108,99,255,0.3); }
+    .sidebar-item .item-icon { font-size: 16px; width: 20px; text-align: center; }
+    .sidebar-badge { margin-left: auto; font-size: 10px; padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+    .main { flex: 1; padding: 40px 60px; max-width: 1000px; }
+    .page-header { margin-bottom: 48px; }
+    .page-header .breadcrumb { font-size: 13px; color: var(--text-dim); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .page-header h1 { font-size: 36px; font-weight: 700; background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 12px; line-height: 1.2; }
+    .page-header .subtitle { font-size: 15px; color: var(--text-muted); max-width: 600px; }
+    .page-header .meta-chips { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .chip { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 500; border: 1px solid; }
+    .chip-blue  { color: var(--accent);  border-color: rgba(108,99,255,0.4); background: rgba(108,99,255,0.08); }
+    .chip-green { color: var(--accent2); border-color: rgba(0,212,170,0.4);  background: rgba(0,212,170,0.08); }
+    .chip-red   { color: var(--accent3); border-color: rgba(255,107,107,0.4); background: rgba(255,107,107,0.08); }
+    .chip-gold  { color: var(--accent4); border-color: rgba(255,217,61,0.4);  background: rgba(255,217,61,0.08); }
+    .doc-section { margin-bottom: 32px; animation: fadeInUp 0.4s ease both; }
+    .doc-section:nth-child(2) { animation-delay: 0.05s; } .doc-section:nth-child(3) { animation-delay: 0.1s; } .doc-section:nth-child(4) { animation-delay: 0.15s; } .doc-section:nth-child(5) { animation-delay: 0.2s; }
+    .doc-section-title { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 12px; padding-left: 4px; }
+    .toggle-group { display: flex; flex-direction: column; gap: 4px; }
+    .toggle-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+    .toggle-block:hover { border-color: var(--border-hover); }
+    .toggle-block.open { box-shadow: var(--shadow); }
+    .toggle-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; user-select: none; transition: background 0.15s ease; }
+    .toggle-header:hover { background: var(--surface2); }
+    .toggle-arrow { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1); color: var(--text-dim); flex-shrink: 0; }
+    .toggle-block.open .toggle-arrow { transform: rotate(90deg); }
+    .toggle-icon { font-size: 18px; flex-shrink: 0; width: 28px; text-align: center; }
+    .toggle-title { flex: 1; font-size: 15px; font-weight: 600; color: var(--text); }
+    .toggle-meta { display: flex; align-items: center; gap: 8px; }
+    .phase-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .toggle-body { max-height: 0; overflow: hidden; transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+    .toggle-block.open .toggle-body { max-height: 9999px; }
+    .toggle-content { padding: 0 18px 20px 58px; border-top: 1px solid var(--border); }
+    .phase-header { display: flex; align-items: center; gap: 14px; padding: 20px 18px 12px; margin-bottom: 4px; }
+    .phase-badge { padding: 5px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+    .phase-badge.p1 { background: rgba(108,99,255,0.15); color: var(--phase1); border: 1px solid rgba(108,99,255,0.3); }
+    .phase-badge.p2 { background: rgba(0,212,170,0.12);  color: var(--phase2); border: 1px solid rgba(0,212,170,0.3); }
+    .phase-badge.p3 { background: rgba(255,107,107,0.12); color: var(--phase3); border: 1px solid rgba(255,107,107,0.3); }
+    .phase-title { font-size: 22px; font-weight: 700; color: var(--text); }
+    .phase-line { flex: 1; height: 1px; background: var(--border); }
+    .md-content { font-size: 14px; line-height: 1.75; color: var(--text-muted); }
+    .md-content h2 { font-size: 17px; font-weight: 600; color: var(--text); margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .md-content h3 { font-size: 15px; font-weight: 600; color: var(--text); margin: 18px 0 8px; }
+    .md-content p { margin-bottom: 10px; }
+    .md-content ul, .md-content ol { padding-left: 20px; margin-bottom: 10px; }
+    .md-content li { margin-bottom: 4px; }
+    .md-content code, code.ic { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: rgba(108,99,255,0.12); color: #a78bfa; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(108,99,255,0.2); }
+    .md-content pre { background: #0c0e16; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+    .md-content pre code { background: none; border: none; padding: 0; color: #a3e6c8; font-size: 13px; }
+    .md-content strong { color: var(--text); font-weight: 600; }
+    .md-content table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+    .md-content th { background: var(--surface2); color: var(--text); font-weight: 600; padding: 10px 14px; text-align: left; border: 1px solid var(--border); }
+    .md-content td { padding: 9px 14px; border: 1px solid var(--border); color: var(--text-muted); }
+    .md-content tr:hover td { background: rgba(255,255,255,0.02); }
+    .checklist-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; font-size: 14px; color: var(--text-muted); }
+    .check-box { width: 18px; height: 18px; border: 2px solid var(--border-hover); border-radius: 4px; flex-shrink: 0; margin-top: 2px; }
+    .progress-bar-wrap { background: var(--surface2); border-radius: 99px; height: 6px; margin: 8px 0 16px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .progress-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+    .flow-step { display: flex; gap: 14px; margin-bottom: 8px; align-items: flex-start; }
+    .flow-step-num { width: 24px; height: 24px; background: var(--accent-glow); border: 1px solid rgba(108,99,255,0.4); color: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .flow-step-text { font-size: 14px; color: var(--text-muted); line-height: 1.6; padding-top: 2px; }
+    .flow-result { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.2); border-radius: var(--radius-sm); padding: 8px 14px; margin-top: 8px; font-size: 13px; color: var(--accent2); }
+    .flow-result::before { content: "✓ "; font-weight: 700; }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 32px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; }
+    .stat-card .stat-val { font-size: 24px; font-weight: 700; color: var(--accent); display: block; line-height: 1.2; }
+    .stat-card .stat-label { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+    .search-wrap { position: relative; margin-bottom: 32px; }
+    .search-wrap input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; padding: 12px 16px 12px 44px; outline: none; transition: border-color 0.2s; }
+    .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .search-wrap input::placeholder { color: var(--text-dim); }
+    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; }
+    .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .btn { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-family: 'Inter', sans-serif; transition: all 0.15s; }
+    .btn:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface2); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { filter: brightness(1.15); }
+    .toolbar-label { font-size: 13px; color: var(--text-dim); margin-left: auto; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 900px) { .sidebar { display: none; } .main { padding: 24px 20px; max-width: 100%; } .stats-row { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">&#9889;</div>
+      <span>DCTS</span>
+    </div>
+    <div class="sidebar-section-label">Documents</div>
+    <a href="#prd" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">📋</span> PRD <span class="sidebar-badge chip chip-blue">MVP</span></a>
+    <a href="#trd" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">🔧</span> TRD <span class="sidebar-badge chip chip-green">Tech</span></a>
+    <a href="#user-journey" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">🗺️</span> User Journey</a>
+    <a href="#todo" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">✅</span> TODO <span class="sidebar-badge chip chip-gold">0%</span></a>
+    <a href="#rules" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">📏</span> Rules</a>
+    <div class="sidebar-section-label" style="margin-top:16px;">Phases</div>
+    <a href="#phase-1" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">🟣</span> Phase 1 — Foundation</a>
+    <a href="#phase-2" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">🟢</span> Phase 2 — Scale-Out</a>
+    <a href="#phase-3" class="sidebar-item" onclick="activateNav(this)"><span class="item-icon">🔴</span> Phase 3 — Observability</a>
+  </aside>
+
+  <main class="main">
+    <header class="page-header">
+      <div class="breadcrumb"><span>DCTS</span><span>›</span><span>Documentation Hub</span></div>
+      <h1>Digital Control Twin System</h1>
+      <p class="subtitle">An autonomous digital-twin platform for data-center asset monitoring, physics-gated AI optimization, and operator review.</p>
+      <div class="meta-chips">
+        <span class="chip chip-blue">Go Backend</span>
+        <span class="chip chip-green">React Frontend</span>
+        <span class="chip chip-gold">Mistral LLM</span>
+        <span class="chip chip-red">PostgreSQL</span>
+      </div>
+    </header>
+
+    <div class="stats-row">
+      <div class="stat-card"><span class="stat-val">&lt;50ms</span><div class="stat-label">Ingest p99 latency</div></div>
+      <div class="stat-card"><span class="stat-val">≤50s</span><div class="stat-label">Analysis cycle</div></div>
+      <div class="stat-card"><span class="stat-val">25 rps</span><div class="stat-label">Telemetry throughput</div></div>
+      <div class="stat-card"><span class="stat-val">3</span><div class="stat-label">Phases planned</div></div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></span>
+      <input type="text" id="searchInput" placeholder="Search documentation…" oninput="filterToggles(this.value)" />
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" onclick="expandAll()">Expand All</button>
+      <button class="btn" onclick="collapseAll()">Collapse All</button>
+      <span class="toolbar-label" id="toggleCount"></span>
+    </div>
+
+    <!-- PRD -->
+    <section class="doc-section" id="prd">
+      <div class="doc-section-title">📋 Product Requirement Document</div>
+      <div class="toggle-group">
+        <div class="toggle-block open" data-label="Problem Statement">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🎯</span><span class="toggle-title">Problem Statement</span><div class="toggle-meta"><span class="chip chip-blue">Core</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <p>Data-center operators need to continuously monitor hundreds of physical assets (HVAC coolers, PDUs, servers) that emit high-frequency sensor telemetry. Manual oversight cannot keep up. DCTS provides an autonomous digital-twin platform that:</p>
+            <ul><li>Ingests real-time telemetry at high throughput.</li><li>Maintains a derived <strong>DigitalTwinState</strong> per asset (latest sensor snapshot).</li><li>Runs a <strong>physics-gated AI optimizer</strong> that proposes and validates control actions without requiring human intervention for safe decisions.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Target Audience SREs Platform AI ML engineers">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">👥</span><span class="toggle-title">Target Audience</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li><strong>Data-center SREs / operators:</strong> receive escalations only when the physics gate rejects an AI proposal; approve or reject via the operator review UI.</li><li><strong>Platform engineers:</strong> maintain the ingest pipeline, projector, and analysis scheduler.</li><li><strong>AI/ML engineers:</strong> iterate on the LLM prompt, tool schemas, and physics model.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Core Features MVP Phase 1 telemetry twin ReAct physics operator review replay">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⚙️</span><span class="toggle-title">Core Features &nbsp;<span style="color:var(--phase1);font-weight:400;font-size:13px;">(MVP — Phase 1)</span></span><div class="toggle-meta"><span class="phase-dot" style="background:var(--phase1)"></span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul>
+              <li><strong>Telemetry ingest:</strong> <code>POST /assets/{id}/telemetry</code> — accepts temperature, humidity, airflow, vibration, power at ~25 rps across 5 assets.</li>
+              <li><strong>DigitalTwinState:</strong> Derived per-asset projection queryable at <code>GET /assets/{id}/twin</code>.</li>
+              <li><strong>ReAct AI optimizer:</strong> Observe→Reason→Act loop via Mistral LLM with 4 tools: <code>get_asset_state</code>, <code>propose_action</code>, <code>run_physics_simulation</code>, <code>get_analytics</code>.</li>
+              <li><strong>Physics simulation gate:</strong> Deterministic forward-model (≤20 s) validates every LLM proposal before actuation.</li>
+              <li><strong>Operator review:</strong> Rejected proposals surface in an operator queue; human approves or rejects with notes.</li>
+              <li><strong>Replay / rebuild:</strong> Event log is source of truth; twin rebuilt by replaying all events.</li>
+              <li><strong>React visualization:</strong> Browser UI shows live ReAct reasoning loop per asset.</li>
+            </ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Deferred Phase 2 Kafka Redis distributed scaling">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⏳</span><span class="toggle-title">Deferred to Phase 2</span><div class="toggle-meta"><span class="phase-dot" style="background:var(--phase2)"></span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>Kafka event transport (replace Postgres cursor-tail projector).</li><li>Redis read cache (cache-aside for <code>GET /twin</code>).</li><li>Distributed worker queue (replace in-process dirty-set + thread pool).</li><li>Consumer group horizontal scaling.</li><li>Multi-region replication.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="SLOs Service Level Objectives targets latency Phase 1">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📊</span><span class="toggle-title">SLOs — Phase 1</span><div class="toggle-meta"><span class="chip chip-red">Targets</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <table><tr><th>Signal</th><th>Target</th></tr><tr><td>Ingest p99 latency</td><td><code>&lt; 50 ms</code></td></tr><tr><td>Projector lag</td><td><code>&lt; 100 ms</code></td></tr><tr><td>Analysis cycle (per asset)</td><td><code>≤ 50 s</code></td></tr><tr><td>Analyses / min (5 assets)</td><td><code>≥ 6 total</code></td></tr><tr><td>Error rate</td><td><code>0 5xx</code></td></tr></table>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRD -->
+    <section class="doc-section" id="trd">
+      <div class="doc-section-title">🔧 Technical Requirement Document</div>
+      <div class="toggle-group">
+        <div class="toggle-block open" data-label="Tech Stack Backend Go Frontend React PostgreSQL Mistral Redis Kafka">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🏗️</span><span class="toggle-title">Tech Stack</span><div class="toggle-meta"><span class="chip chip-green">Go + React</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <h3>Backend (Go)</h3>
+            <table><tr><th>Concern</th><th>Choice</th><th>Notes</th></tr><tr><td>Language</td><td><strong>Go</strong></td><td>Single binary, low latency, easy concurrency</td></tr><tr><td>Database</td><td><strong>PostgreSQL</strong> (Phase 1)</td><td>Source of truth for events + read model</td></tr><tr><td>Event transport</td><td><strong>Postgres cursor-tail</strong> → <strong>Kafka</strong> (Phase 2)</td><td>Interface-seamed via <code>EventStream</code></td></tr><tr><td>Read cache</td><td><strong>none</strong> (Phase 1) → <strong>Redis</strong> (Phase 2)</td><td>Interface-seamed via <code>TwinReader</code></td></tr><tr><td>LLM provider</td><td><strong>Mistral</strong> (<code>mistral-large-latest</code>)</td><td>Behind <code>LLMClient</code> interface; swappable</td></tr><tr><td>Physics simulator</td><td>In-process deterministic model</td><td>Behind <code>PhysicsSimulator</code> interface</td></tr></table>
+            <h3 style="margin-top:16px;">Frontend (React)</h3>
+            <ul><li><strong>React</strong> (TypeScript) — real-time ReAct loop visualization.</li><li>Polls <code>GET /assets/{id}/twin?include_last_analysis=true</code>.</li><li>Displays per-asset analysis cycle: Observe / Reason / Act / Verdict states.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Architecture Pattern CQRS Event Sourcing Physics gated AI">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🧱</span><span class="toggle-title">Architecture Pattern</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li><strong>CQRS</strong> — write path appends immutable events; read path is the derived twin.</li><li><strong>Event Sourcing</strong> — <code>events</code> table is source of truth; replay = reset cursor.</li><li><strong>Physics-gated AI</strong> — LLM proposes; deterministic simulator validates; only approved actions dispatch.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Interface Seams EventStream AnalysisQueue TwinReader PhysicsSimulator LLMClient Phase 1 Phase 2">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔌</span><span class="toggle-title">Interface Seams (Phase 1 → Phase 2)</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <table><tr><th>Seam</th><th>Phase 1</th><th>Phase 2</th></tr><tr><td><code>EventStream</code></td><td>Postgres cursor-tail</td><td>Kafka producer + consumer group</td></tr><tr><td><code>AnalysisQueue</code></td><td>In-process dirty set + sync.Map</td><td>Distributed queue (Redis/Kafka)</td></tr><tr><td><code>TwinReader</code></td><td>Postgres direct query</td><td>Redis cache-aside over Postgres</td></tr><tr><td><code>PhysicsSimulator</code></td><td>In-process deterministic model</td><td>Same interface (or external service)</td></tr><tr><td><code>LLMClient</code></td><td>Mistral adapter</td><td>Any provider (swap one struct)</td></tr></table>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Performance Targets rps latency projector worker pool">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⚡</span><span class="toggle-title">Performance Targets</span><div class="toggle-meta"><span class="chip chip-red">Phase 1</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>Ingest: <strong>~25 rps</strong> across 5 assets; handle bursts up to 2× without data loss.</li><li>Projector: poll every <strong>200 ms</strong>; process batch of 1000 rows per tick.</li><li>Analysis cycle: <strong>≤50 s</strong> per asset (30 s LLM + 20 s physics sim).</li><li>Worker pool: default size = number of assets (all analyzed in parallel).</li><li>LLM calls: <strong>~6 / min</strong> total (far below Mistral API limits).</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Configuration Environment Variables MISTRAL DATABASE PROJECTOR">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔑</span><span class="toggle-title">Configuration (environment)</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <pre><code>MISTRAL_API_KEY=...
+MISTRAL_MODEL=mistral-large-latest
+DATABASE_URL=postgres://...
+PROJECTOR_POLL_MS=200
+WORKER_POOL_SIZE=5
+REACT_MAX_TURNS=3
+PHYSICS_SIM_TIMEOUT_S=20
+LLM_TIMEOUT_S=30</code></pre>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Go Package Layout Directory Structure cmd internal utils">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📁</span><span class="toggle-title">Go Package Layout</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <pre><code>cmd/
+  server/       — HTTP server entrypoint
+  loadgen/      — load generator (25 rps x 300 s test)
+  replay/       — CLI to reset and replay event log
+internal/
+  ingest/       — POST /assets/{id}/telemetry handler
+  projector/    — cursor-tail loop + idempotent fold
+  twin/         — GET /twin handler
+  analysis/     — AnalysisScheduler (coalesce + worker pool)
+  optimizer/    — ReAct loop (LLMClient + tool dispatch)
+  physics/      — PhysicsSimulator (deterministic gate)
+  actuation/    — ActionCommand persistence + dispatch
+  validation/   — pure Decide(rules, proposal, state) function
+  platform/     — Postgres / Redis / Kafka clients, config, metrics
+utils/
+  schema/       — shared event structs + (de)serialization</code></pre>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USER JOURNEY -->
+    <section class="doc-section" id="user-journey">
+      <div class="doc-section-title">🗺️ User Journey — Data-Center SRE / Operator</div>
+      <div class="toggle-group">
+        <div class="toggle-block open" data-label="Flow 1 Normal telemetry ingest automated 202 Accepted">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📡</span><span class="toggle-title">Flow 1 — Normal Telemetry Ingest &nbsp;<em style="font-size:12px;color:var(--text-dim)">(automated)</em></span></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">Load generator / sensors POST readings every 200 ms to <code class="ic">POST /assets/asset-001/telemetry</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text">Ingest service validates metric type and appends the row to the <code class="ic">events</code> table.</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text">Returns <code class="ic">202 Accepted</code> with the <code class="ic">sequence_id</code>.</div></div>
+            <div class="flow-result">Event is durable in Postgres; write latency ≤ 50 ms.</div>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Flow 2 Twin projection read projector SELECT events">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🪞</span><span class="toggle-title">Flow 2 — Twin Projection &amp; Read</span></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">Projector polls every 200 ms: <code class="ic">SELECT * FROM events WHERE id > :cursor</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text">For each new event, applies timestamp-guarded last-value fold to <code class="ic">digital_twin_state</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text">Operator opens the React dashboard → hits <code class="ic">GET /assets/asset-001/twin</code>.</div></div>
+            <div class="flow-result">Latest per-metric values visible within ~200–500 ms of ingest.</div>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Flow 3 AI analysis happy path action approved ReAct Mistral physics pass">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🤖</span><span class="toggle-title">Flow 3 — AI Analysis &nbsp;<em style="font-size:12px;color:var(--accent2)">(happy path — action approved)</em></span><div class="toggle-meta"><span class="chip chip-green">Approved</span></div></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">30-point telemetry window fills → projector marks asset <code class="ic">window_full</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text"><code class="ic">AnalysisScheduler</code> picks the dirty asset, submits to worker pool.</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text">Optimizer starts ReAct cycle (~50 s): <strong>Observe</strong> → <strong>Reason</strong> (Mistral LLM, ~30 s) → <strong>Act</strong> (<code class="ic">propose_action</code>) → Physics sim (≤20 s) → <code class="ic">pass: true, confidence: 0.92</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-text"><code class="ic">ActionCommand{status: Approved}</code> persisted; <code class="ic">GET /action_commands</code> shows it.</div></div>
+            <div class="flow-result">Asset actuation dispatched; operator sees no alert.</div>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Flow 4 AI analysis physics gate rejects fail escalation pending training_data">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🚫</span><span class="toggle-title">Flow 4 — AI Analysis &nbsp;<em style="font-size:12px;color:var(--accent3)">(physics gate rejects)</em></span><div class="toggle-meta"><span class="chip chip-red">Rejected</span></div></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">Same as Flow 3, but physics sim returns <code class="ic">pass: false</code> (e.g., predicted T &gt; T_max).</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text">Rejection reason returned as LLM Observation; LLM re-reasons (if turns remain).</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text">If all turns exhausted: <code class="ic">ActionCommand{status: Pending}</code> persisted. Operator receives escalation. Rejected tuple stored in <code class="ic">training_data</code>.</div></div>
+            <div class="flow-result">Operator sees the pending action in the review queue.</div>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Flow 5 Operator review approve reject action_commands queue">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">👤</span><span class="toggle-title">Flow 5 — Operator Review</span></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">Operator opens <code class="ic">GET /action_commands?status=Pending</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text">Sees the proposal: action type, target value, rationale, physics rejection reason.</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text"><strong>Approve:</strong> <code class="ic">POST /action_commands/{id}/approve</code> → action dispatched.</div></div>
+            <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-text"><strong>Reject:</strong> <code class="ic">POST /action_commands/{id}/reject</code> with reason → status = Rejected.</div></div>
+            <div class="flow-result">Queue cleared; all decisions are auditable in action_commands.</div>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Flow 6 Replay rebuild event sourcing debug reset cursor">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔄</span><span class="toggle-title">Flow 6 — Replay / Rebuild &nbsp;<em style="font-size:12px;color:var(--text-dim)">(event sourcing guarantee)</em></span></div>
+          <div class="toggle-body"><div class="toggle-content">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text">Operator calls <code class="ic">POST /debug/replay</code> with <code class="ic">from_event_id: 0</code>.</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text">Projector cursor is reset; <code class="ic">digital_twin_state</code> is truncated.</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text">All events are re-folded from the beginning → twin rebuilt byte-identically.</div></div>
+            <div class="flow-result">State identical to what it was before the replay; correctness proven.</div>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TODO -->
+    <section class="doc-section" id="todo">
+      <div class="doc-section-title">✅ Project Status Tracker</div>
+
+      <div id="phase-1" style="margin-bottom:24px;">
+        <div class="phase-header"><span class="phase-badge p1">Phase 1</span><span class="phase-title">Foundation — Postgres-backed Digital Twin</span><div class="phase-line"></div></div>
+        <div class="toggle-group">
+
+          <div class="toggle-block open" data-label="1.1 Project scaffold platform Go module Postgres migration assets health">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🏗️</span><span class="toggle-title">1.1 &nbsp;Project Scaffold &amp; Platform</span><div class="toggle-meta"><span class="chip chip-blue">0 / 5</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Initialize Go module and directory layout (per TRD §6)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">internal/platform/</code> — Postgres client + config loader</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Database migration: all 7 tables (assets, events, digital_twin_state, projector_cursor, action_commands, physics_models, training_data)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Seed 5 assets + type-fallback physics_models</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /health</code> endpoint</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.2 Telemetry ingest POST telemetry metric_type validation events 202">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📡</span><span class="toggle-title">1.2 &nbsp;Telemetry Ingest</span><div class="toggle-meta"><span class="chip chip-blue">0 / 4</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">POST /assets/{id}/telemetry</code> handler</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>metric_type enum validation + asset FK check</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Append to <code class="ic">events</code>; return <code class="ic">202 Accepted</code> with sequence_id</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>400 / 404 error responses</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.3 Cursor-tail projector poll loop fold digital_twin_state replay debug">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔄</span><span class="toggle-title">1.3 &nbsp;Cursor-tail Projector</span><div class="toggle-meta"><span class="chip chip-blue">0 / 6</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Projector poll loop (200 ms cadence)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Timestamp-guarded last-value fold → upsert <code class="ic">digital_twin_state</code></span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Cursor advance + persist</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">window_full</code> / <code class="ic">is_dirty</code> flag management</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">POST /debug/replay</code> (reset cursor + truncate twin state)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /debug/projector_cursor</code> (lag monitoring)</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.4 Twin read API GET twin history analysis">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📖</span><span class="toggle-title">1.4 &nbsp;Twin Read API</span><div class="toggle-meta"><span class="chip chip-blue">0 / 2</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /assets/{id}/twin</code> (with optional include_history, include_last_analysis)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /twins</code> (dashboard snapshot, optional only_dirty filter)</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.5 Physics simulator interface forward model constraints T_max unit tests">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⚗️</span><span class="toggle-title">1.5 &nbsp;Physics Simulator</span><div class="toggle-meta"><span class="chip chip-blue">0 / 5</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">PhysicsSimulator</code> interface defined</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>In-process deterministic forward model (5-min projection)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Constraint checks: T_max, T_min, humidity, power, vibration, airflow</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Returns pass/fail, confidence, predicted_state, constraint_violations</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Unit tests: all constraint boundaries</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.6 LLM optimizer ReAct loop Mistral FakeLLMClient tool handlers propose_action">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🧠</span><span class="toggle-title">1.6 &nbsp;LLM Optimizer (ReAct Loop)</span><div class="toggle-meta"><span class="chip chip-blue">0 / 6</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">LLMClient</code> interface + Mistral HTTP adapter</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">FakeLLMClient</code> for unit testing (deterministic tool-call sequences)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Bounded ReAct loop (max 3 turns, 30 s LLM timeout)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Tool handlers: <code class="ic">get_asset_state</code>, <code class="ic">propose_action</code>, <code class="ic">run_physics_simulation</code>, <code class="ic">get_analytics</code></span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Tool JSON schemas snapshot-tested (contract tests)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Unit tests: approve path, reject path, timeout, malformed args</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.7 Analysis scheduler actuation AnalysisScheduler worker pool ActionCommand training_data">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📅</span><span class="toggle-title">1.7 &nbsp;Analysis Scheduler &amp; Actuation</span><div class="toggle-meta"><span class="chip chip-blue">0 / 4</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">AnalysisScheduler</code> — per-asset dirty set + worker pool (size = #assets)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Coalescing logic (one in-flight cycle per asset)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">internal/actuation/</code> — persist ActionCommand, dispatch stub, Escalate</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">training_data</code> insert on physics gate rejection</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.8 Operator review API GET action_commands approve reject analyses">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">👤</span><span class="toggle-title">1.8 &nbsp;Operator Review API</span><div class="toggle-meta"><span class="chip chip-blue">0 / 4</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /action_commands</code> (filter by status/asset, paginated)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">POST /action_commands/{id}/approve</code></span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">POST /action_commands/{id}/reject</code></span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /assets/{id}/analyses</code> (history, paginated)</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.9 React frontend dashboard asset cards analysis panel operator review queue">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">💻</span><span class="toggle-title">1.9 &nbsp;React Frontend</span><div class="toggle-meta"><span class="chip chip-blue">0 / 4</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Asset grid dashboard (5 asset cards, live metrics)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Analysis detail panel (cycle steps, tool call log, verdict badge)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Operator review queue (table + approve/reject)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Projector health bar (bottom sticky)</span></div>
+            </div></div>
+          </div>
+
+          <div class="toggle-block" data-label="1.10 Testing Phase 1 go vet golangci-lint unit integration contract system loadgen SLO">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🧪</span><span class="toggle-title">1.10 Testing (Phase 1)</span><div class="toggle-meta"><span class="chip chip-blue">0 / 5</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>L0 static: <code class="ic">go vet</code>, <code class="ic">golangci-lint</code>, migration/SQL lint</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>L1 unit: validation.Decide, projector fold idempotency, coalescer debounce, ReAct loop (FakeLLMClient), Mistral mapping</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>L2 integration: testcontainers — write→read path, rebuild proof, at-least-once</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>L3 contract: event schema forward-compat, tool schema snapshot</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>System test: <code class="ic">cmd/loadgen -rate=25 -assets=5 -duration=300s</code></span></div>
+            </div></div>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="phase-2" style="margin-bottom:24px;">
+        <div class="phase-header"><span class="phase-badge p2">Phase 2</span><span class="phase-title">Scale-Out (Kafka + Redis)</span><div class="phase-line"></div></div>
+        <div class="toggle-group">
+          <div class="toggle-block" data-label="Phase 2 Kafka Redis distributed scaling auth rate limiting load test">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🚀</span><span class="toggle-title">Phase 2 Milestones</span><div class="toggle-meta"><span class="chip chip-green">0 / 10</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%;background:linear-gradient(90deg,var(--phase2),#00ffcc)"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Kafka producer in <code class="ic">internal/platform/kafka/</code></span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Kafka consumer group projector (swap <code class="ic">EventStream</code> adapter)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>DLQ topic (<code class="ic">telemetry.events.dlq</code>) for poison messages</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Redis client + cache-aside in <code class="ic">internal/twin/</code> (swap <code class="ic">TwinReader</code>)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Projector: <code class="ic">DEL twin:{asset_id}</code> on upsert (invalidate only)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Distributed <code class="ic">AnalysisQueue</code> (swap adapter)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Horizontal projector scaling (consumer group per partition)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Auth: JWT/API key middleware</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Per-asset ingest rate limiting (token bucket)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>L4 load test + SLO validation (<code class="ic">cmd/loadgen -rate=1000 -assets=200</code>)</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="phase-3" style="margin-bottom:24px;">
+        <div class="phase-header"><span class="phase-badge p3">Phase 3</span><span class="phase-title">Observability, Resilience &amp; Fine-Tuning</span><div class="phase-line"></div></div>
+        <div class="toggle-group">
+          <div class="toggle-block" data-label="Phase 3 Prometheus OpenTelemetry chaos tests fine-tuning multi-region Mistral retry Redis degradation">
+            <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔭</span><span class="toggle-title">Phase 3 Milestones</span><div class="toggle-meta"><span class="chip chip-red">0 / 8</span></div></div>
+            <div class="toggle-body"><div class="toggle-content">
+              <div class="progress-label">Progress: 0%</div><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%;background:linear-gradient(90deg,var(--phase3),#ff9f40)"></div></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Prometheus metrics: events_ingested_total, llm_calls_total, consumer_lag, analysis_cycle_duration_seconds, gate_pass_total, gate_fail_total</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span><code class="ic">GET /stats</code> JSON endpoint</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>OpenTelemetry trace spans (ingest → projector → analysis → gate)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Mistral retry with exponential backoff</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Redis-down graceful degradation (fallback to Postgres)</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Chaos tests (L5): broker restart, Mistral 5xx, Redis down, projector crash</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>training_data batch export + Mistral fine-tuning pipeline</span></div>
+              <div class="checklist-item"><div class="check-box"></div><span>Multi-region Postgres replication + Kafka MirrorMaker 2</span></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section class="doc-section" id="rules">
+      <div class="doc-section-title">📏 AI Coding Rules</div>
+      <div class="toggle-group">
+        <div class="toggle-block" data-label="Rule 1 No Placeholders complete executable code TODO stubs">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🚫</span><span class="toggle-title">Rule 1 — No Placeholders</span><div class="toggle-meta"><span class="chip chip-red">Hard</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content"><p>Write complete, executable code. Never leave <code>// TODO: implement this</code> stubs. Every function — including the physics forward model, the projector fold, and the ReAct loop — must be fully implemented with the actual math or logic.</p></div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 2 Interface Separation EventStream TwinReader LLMClient PhysicsSimulator AnalysisQueue adapter swap">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔌</span><span class="toggle-title">Rule 2 — Interface Separation</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <p>Every component swapped in Phase 2 MUST be accessed through its interface, not the concrete type:</p>
+            <ul><li><code>EventStream</code> — do not call Postgres directly from the projector.</li><li><code>TwinReader</code> — do not open a Postgres connection inside the optimizer.</li><li><code>LLMClient</code> — the ReAct loop MUST NOT import any Mistral-specific type.</li><li><code>PhysicsSimulator</code> — the actuation service calls the interface.</li><li><code>AnalysisQueue</code> — the scheduler puts assets on the queue via the interface.</li></ul>
+            <p><em>This makes Phase 2 an <strong>adapter swap</strong>, not a rewrite.</em></p>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 3 Idempotence timestamp guard projector fold replay crash">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔒</span><span class="toggle-title">Rule 3 — Idempotence is Mandatory</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <p>The projector fold MUST be timestamp-guarded:</p>
+            <pre><code>if event.EventTimestamp.After(stored.TS) {
+    metrics[event.MetricType] = MetricValue{V: event.Value, TS: event.EventTimestamp}
+}</code></pre>
+            <p>Never overwrite a newer value with an older one. Must hold under crash + replay, redelivery, and the rebuild flow.</p>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 4 Physics separation constants internal/physics models table no hardcoded">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⚗️</span><span class="toggle-title">Rule 4 — Physics Separation</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content"><p>All safe-limit constants and forward-model math live in <code>internal/physics/</code>. No physics constants are hard-coded elsewhere. Validation uses the <code>physics_models</code> table (asset-specific → type fallback) — never a hardcoded number.</p></div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 5 Performance projector poll ticker 200ms pre-allocate context timeout">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">⚡</span><span class="toggle-title">Rule 5 — Performance</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>The projector poll loop uses <code>time.NewTicker(200 * time.Millisecond)</code>.</li><li>No heavy allocations inside the projector tick (pre-allocate batch slice).</li><li>The ReAct loop is bounded: respect <code>REACT_MAX_TURNS</code> and the <code>LLM_TIMEOUT_S</code> deadline using <code>context.WithTimeout</code>.</li><li>Physics simulator must respect <code>PHYSICS_SIM_TIMEOUT_S</code>; return an error, not panic, on timeout.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 6 Error handling projector crash LLM malformed args division zero replay protection">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🛡️</span><span class="toggle-title">Rule 6 — Error Handling</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>The projector MUST NOT crash on a single bad event. Log the error, skip the row, advance the cursor, continue.</li><li>The LLM loop catches malformed tool-call arguments and returns the error string as the tool Observation.</li><li>Division by zero in the physics model: clamp denominators to a minimum (e.g., 1 cm).</li><li><code>POST /debug/replay</code> MUST be protected: require an explicit confirmation flag to prevent accidental data loss in production.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 7 Testing discipline unit test FakeLLMClient testcontainers contract snapshot L4 load">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🧪</span><span class="toggle-title">Rule 7 — Testing Discipline</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>Every new function MUST have a unit test before the PR is merged.</li><li>Use <code>FakeLLMClient</code> for all optimizer unit tests — no real network calls in L1.</li><li>Use <code>testcontainers-go</code> (Redpanda + Postgres) for L2 integration tests.</li><li>L3 contract tests snapshot the 4 tool JSON schemas — a schema change requires an explicit review comment.</li><li>L4 load test (<code>cmd/loadgen</code>) is run before merging any projector or ingest changes.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 8 Commit discipline Git sections IMPLEMENTATION go vet lint one commit">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">📝</span><span class="toggle-title">Rule 8 — Commit Discipline</span></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <ul><li>Each numbered section in IMPLEMENTATION.md (1.1, 1.2, …) corresponds to at most one logical Git commit.</li><li>Do NOT bundle the projector (1.3) and the optimizer (1.6) in the same commit.</li><li>Each commit passes <code>go vet + golangci-lint + all L1 tests</code> before push.</li></ul>
+          </div></div>
+        </div>
+        <div class="toggle-block" data-label="Rule 9 No direct LLM hardware actuation security Validation Decide gate Pending">
+          <div class="toggle-header" onclick="toggleBlock(this)"><span class="toggle-arrow">▶</span><span class="toggle-icon">🔐</span><span class="toggle-title">Rule 9 — No Direct LLM Hardware Actuation</span><div class="toggle-meta"><span class="chip chip-red">Security</span></div></div>
+          <div class="toggle-body"><div class="toggle-content md-content">
+            <p>The <code>propose_action</code> tool MUST NOT dispatch to an asset adapter directly. It MUST go through <code>Validation.Decide</code> + the actuation gate.</p>
+            <p>If <code>Decide</code> passes → dispatch; if not → <code>Pending</code>. <strong>The LLM proposes, physics validates, only then does hardware change.</strong></p>
+          </div></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+<script>
+  function toggleBlock(headerEl) { headerEl.closest('.toggle-block').classList.toggle('open'); }
+  function expandAll() { document.querySelectorAll('.toggle-block').forEach(b => b.classList.add('open')); }
+  function collapseAll() { document.querySelectorAll('.toggle-block').forEach(b => b.classList.remove('open')); }
+  function activateNav(el) { document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active')); el.classList.add('active'); }
+  function filterToggles(query) {
+    const q = query.trim().toLowerCase();
+    document.querySelectorAll('.toggle-block').forEach(block => {
+      const match = !q || (block.dataset.label || '').toLowerCase().includes(q) || block.textContent.toLowerCase().includes(q);
+      block.style.display = match ? '' : 'none';
+      if (match && q) block.classList.add('open');
+    });
+    if (!q) document.querySelectorAll('.toggle-block').forEach(b => { b.style.display = ''; });
+  }
+  document.getElementById('toggleCount').textContent = document.querySelectorAll('.toggle-block').length + ' sections';
+</script>
+</body>
+</html>

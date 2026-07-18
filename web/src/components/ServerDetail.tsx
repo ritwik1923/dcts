@@ -8,6 +8,7 @@ import ConstraintsPanel from "./ConstraintsPanel";
 import ActionHistory from "./ActionHistory";
 import TopologyPanel from "./TopologyPanel";
 import AISuggestionPanel from "./AISuggestionPanel";
+import { AssetRegistry, type Level } from "../lib/domain";
 
 interface Props {
   assetId: string;
@@ -15,64 +16,10 @@ interface Props {
   onDeleted: () => void;
 }
 
-type Level = "high" | "mid" | "low";
-type Band = Record<string, [number, number]>;
-
-const pick = ([lo, hi]: [number, number]) => lo + Math.random() * (hi - lo);
-
-// Telemetry bands per workload level, by asset type. High pushes a node toward its
-// limits (AI connects backups); low brings it down (AI prunes redundant backups).
-const SERVER_RANGES: Record<Level, Band> = {
-  high: { temperature: [86, 95], power: [4.7, 5.6], airflow: [7500, 9000], humidity: [65, 80], vibration: [170, 220], workload: [85, 99] },
-  mid: { temperature: [70, 80], power: [3.5, 4.4], airflow: [6500, 8500], humidity: [50, 65], vibration: [120, 180], workload: [50, 70] },
-  low: { temperature: [55, 68], power: [1.0, 2.2], airflow: [5500, 7000], humidity: [40, 55], vibration: [80, 130], workload: [10, 30] },
-};
-
-// Pumps: a healthy pump keeps outlet ≈ intake (status flags outlet < 0.6·intake as
-// degraded) and outlet under the ~60 L/min capacity. High nears capacity.
-const PUMP_RANGES: Record<Level, Band> = {
-  high: { water_intake: [50, 58], water_outlet: [48, 53], water_capacity: [60, 60], outlet_temp: [44, 50] },
-  mid: { water_intake: [34, 42], water_outlet: [33, 40], water_capacity: [60, 60], outlet_temp: [38, 44] },
-  low: { water_intake: [18, 26], water_outlet: [17, 25], water_capacity: [60, 60], outlet_temp: [30, 36] },
-};
-
-// PDUs: current draw vs the ~5000 W rated capacity drives status. High nears capacity.
-const PDU_RANGES: Record<Level, Band> = {
-  high: { power_intake: [4300, 4600], power_outtake: [4100, 4400], current_wattage: [4100, 4450], power_capacity: [5000, 5000] },
-  mid: { power_intake: [2900, 3400], power_outtake: [2800, 3300], current_wattage: [2800, 3300], power_capacity: [5000, 5000] },
-  low: { power_intake: [1400, 1900], power_outtake: [1300, 1800], current_wattage: [1400, 1800], power_capacity: [5000, 5000] },
-};
-
 // Build telemetry readings for a level, matched to the asset's type so each node's real
 // metrics populate (and the live monitor isn't blank).
 function readingsFor(level: Level, type: string): [string, number, string][] {
-  if (type === "water-pump") {
-    const r = PUMP_RANGES[level];
-    return [
-      ["water_intake", pick(r.water_intake), "l/min"],
-      ["water_outlet", pick(r.water_outlet), "l/min"],
-      ["water_capacity", pick(r.water_capacity), "l/min"],
-      ["outlet_temp", pick(r.outlet_temp), "celsius"],
-    ];
-  }
-  if (type === "pdu") {
-    const r = PDU_RANGES[level];
-    return [
-      ["power_intake", pick(r.power_intake), "w"],
-      ["power_outtake", pick(r.power_outtake), "w"],
-      ["current_wattage", pick(r.current_wattage), "w"],
-      ["power_capacity", pick(r.power_capacity), "w"],
-    ];
-  }
-  const r = SERVER_RANGES[level];
-  return [
-    ["temperature", pick(r.temperature), "celsius"],
-    ["power", pick(r.power), "kw"],
-    ["airflow", pick(r.airflow), "m3/h"],
-    ["humidity", pick(r.humidity), "percent"],
-    ["vibration", pick(r.vibration), "hz"],
-    ["workload", pick(r.workload), "percent"],
-  ];
+  return AssetRegistry.getFactory(type).createSimulator().getSimulationRanges(level);
 }
 
 // sendBurst pushes several timestamped rounds so the analysis window (30 points)
@@ -130,32 +77,7 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
   async function degrade() {
     setBusy(true);
     try {
-      let readings: [string, number, string][];
-      if (assetType === "water-pump") {
-        readings = [
-          ["water_intake", 52, "l/min"],
-          ["water_outlet", 18, "l/min"],
-          ["water_capacity", 60, "l/min"],
-          ["outlet_temp", 46, "celsius"],
-        ];
-      } else if (assetType === "pdu") {
-        readings = [
-          ["power_intake", 4500, "w"],
-          ["power_outtake", 1500, "w"],
-          ["current_wattage", 4400, "w"],
-          ["power_capacity", 5000, "w"],
-        ];
-      } else {
-        // Server (or anything else): push it past its thermal/power limits.
-        readings = [
-          ["temperature", 96, "celsius"],
-          ["power", 5.4, "kw"],
-          ["airflow", 9000, "m3/h"],
-          ["humidity", 80, "percent"],
-          ["vibration", 215, "hz"],
-          ["workload", 99, "percent"],
-        ];
-      }
+      const readings = AssetRegistry.getFactory(assetType).createSimulator().getDegradationReadings();
       await sendBurst(assetId, readings, 8);
       // Propagate the fault to connected assets: a failing pump/PDU degrades the servers
       // it feeds, so push those targets into a high-stress (hot / power-strained) state.
@@ -272,7 +194,13 @@ export default function ServerDetail({ assetId, onClose, onDeleted }: Props) {
                 </div>
               </section>
 
-              <TopologyPanel assetId={assetId} />
+              {AssetRegistry.getFactory(assetType).createTopology().supportsTopologyView() ? (
+                <TopologyPanel assetId={assetId} />
+              ) : (
+                <div className="py-12 text-center text-sm text-slate-400">
+                  Topology map is not available for supply nodes.
+                </div>
+              )}
               <MetricsPanel twin={twin} />
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <ConstraintsPanel twin={twin} />

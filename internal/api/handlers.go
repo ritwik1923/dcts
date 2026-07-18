@@ -10,6 +10,7 @@ import (
 
 	"dcts/internal/domain"
 	"dcts/internal/store"
+	"dcts/internal/trace"
 )
 
 // --- telemetry ingest (write path) ---------------------------------------
@@ -59,7 +60,7 @@ func (a *API) postTelemetry(w http.ResponseWriter, r *http.Request) {
 
 	seq, err := a.store.AppendEvent(r.Context(), domain.Event{
 		AssetID: id, MetricType: req.MetricType, Value: *req.Value,
-		Unit: req.Unit, EventTS: ts,
+		Unit: req.Unit, TraceID: trace.TraceID(r.Context()), EventTS: ts,
 	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "database_error", err.Error())

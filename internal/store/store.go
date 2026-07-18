@@ -124,9 +124,9 @@ func (s *Store) DeleteAsset(ctx context.Context, id string) (bool, error) {
 func (s *Store) AppendEvent(ctx context.Context, e domain.Event) (int64, error) {
 	var id int64
 	err := s.pool.QueryRow(ctx,
-		`INSERT INTO events (asset_id, metric_type, value, unit, event_timestamp)
-		 VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-		e.AssetID, e.MetricType, e.Value, e.Unit, e.EventTS).Scan(&id)
+		`INSERT INTO events (asset_id, metric_type, value, unit, trace_id, event_timestamp)
+		 VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+		e.AssetID, e.MetricType, e.Value, e.Unit, e.TraceID, e.EventTS).Scan(&id)
 	return id, err
 }
 

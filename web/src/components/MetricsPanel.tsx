@@ -33,63 +33,9 @@ function Stat({ label, value, unit }: { label: string; value: number | null; uni
   );
 }
 
-interface StatDef {
-  label: string;
-  key: MetricKey;
-  unit: string;
-}
-interface ChartDef {
-  label: string;
-  key: MetricKey;
-  kind: "line" | "area";
-  color: string;
-}
+import { type ChartDef, AssetRegistry } from "../lib/domain";
 
-// Which metrics to surface for each asset type, so pumps/PDUs show their real fields
-// (intake/outlet/…, power draw) instead of blank server metrics.
-function panelFor(type: string): { stats: StatDef[]; charts: [ChartDef, ChartDef] } {
-  if (type === "water-pump") {
-    return {
-      stats: [
-        { label: "Intake", key: "water_intake_l_min", unit: "L/min" },
-        { label: "Outlet", key: "water_outlet_l_min", unit: "L/min" },
-        { label: "Capacity", key: "water_capacity_l_min", unit: "L/min" },
-        { label: "Outlet temp", key: "outlet_temp_c", unit: "°C" },
-      ],
-      charts: [
-        { label: "Outlet flow (L/min)", key: "water_outlet_l_min", kind: "line", color: "#0ea5e9" },
-        { label: "Outlet temp (°C)", key: "outlet_temp_c", kind: "area", color: "#ef4444" },
-      ],
-    };
-  }
-  if (type === "pdu") {
-    return {
-      stats: [
-        { label: "Intake", key: "power_intake_w", unit: "W" },
-        { label: "Outtake", key: "power_outtake_w", unit: "W" },
-        { label: "Current", key: "current_wattage_w", unit: "W" },
-        { label: "Capacity", key: "power_capacity_w", unit: "W" },
-      ],
-      charts: [
-        { label: "Current draw (W)", key: "current_wattage_w", kind: "line", color: "#f59e0b" },
-        { label: "Outtake (W)", key: "power_outtake_w", kind: "area", color: "#6366f1" },
-      ],
-    };
-  }
-  return {
-    stats: [
-      { label: "Temperature", key: "temperature_c", unit: "°C" },
-      { label: "Power", key: "power_kw", unit: "kW" },
-      { label: "Airflow", key: "airflow_m3_h", unit: "m³/h" },
-      { label: "Humidity", key: "humidity_pct", unit: "%" },
-      { label: "Vibration", key: "vibration_hz", unit: "Hz" },
-    ],
-    charts: [
-      { label: "Temperature (°C)", key: "temperature_c", kind: "line", color: "#ef4444" },
-      { label: "Power (kW)", key: "power_kw", kind: "area", color: "#6366f1" },
-    ],
-  };
-}
+// The panel configuration is now encapsulated in the asset profile.
 
 function MetricChart({ twin, def }: { twin: Twin; def: ChartDef }) {
   const data = series(twin, def.key);
@@ -121,7 +67,9 @@ function MetricChart({ twin, def }: { twin: Twin; def: ChartDef }) {
 
 export default function MetricsPanel({ twin }: { twin: Twin }) {
   const m = twin.current_metrics;
-  const { stats, charts } = panelFor(twin.type);
+  const presenter = AssetRegistry.getFactory(twin.type).createPresenter();
+  const stats = presenter.getPanelStats();
+  const charts = presenter.getPanelCharts();
   const [c1, c2] = charts;
   const hasHistory = series(twin, c1.key).length > 0 || series(twin, c2.key).length > 0;
 

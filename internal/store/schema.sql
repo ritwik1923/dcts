@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS events (
     metric_type     VARCHAR(32) NOT NULL,
     value           NUMERIC(10, 2) NOT NULL,
     unit            VARCHAR(16),
+    trace_id        TEXT,                             -- correlation id
     event_timestamp TIMESTAMPTZ NOT NULL,             -- sensor time (guards the fold)
     created_at      TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT metric_type_check CHECK (
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS events (
                         'water_intake','water_outlet','water_capacity','outlet_temp',
                         'power_intake','power_outtake','current_wattage','power_capacity'))
 );
+ALTER TABLE events ADD COLUMN IF NOT EXISTS trace_id TEXT;
 CREATE INDEX IF NOT EXISTS idx_events_asset_id_id ON events(asset_id, id);
 
 -- Migrate the metric vocabulary on pre-existing databases (the inline CHECK above only

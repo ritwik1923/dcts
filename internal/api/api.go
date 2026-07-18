@@ -15,6 +15,7 @@ import (
 	"dcts/internal/projector"
 	"dcts/internal/scheduler"
 	"dcts/internal/store"
+	"dcts/internal/trace"
 )
 
 type API struct {
@@ -188,14 +189,22 @@ func (a *API) replayStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, v)
 }
 
-// logging is a tiny access-log middleware (cross-cutting, in one place — DRY).
 func logging(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		traceID := r.Header.Get("X-Correlation-ID")
+		if traceID == "" {
+			traceID = trace.NewID()
+		}
+
+		ctxLog := log.With("trace_id", traceID)
+		ctx := trace.WithTraceID(trace.WithLogger(r.Context(), ctxLog), traceID)
+		r = r.WithContext(ctx)
+
 		sw := &statusWriter{ResponseWriter: w, code: 200}
 		start := time.Now()
 		next.ServeHTTP(sw, r)
 		if sw.code >= 500 {
-			log.Warn("request", "method", r.Method, "path", r.URL.Path,
+			ctxLog.Warn("request", "method", r.Method, "path", r.URL.Path,
 				"status", sw.code, "ms", time.Since(start).Milliseconds())
 		}
 	})

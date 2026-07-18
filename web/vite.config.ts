@@ -10,6 +10,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    host: true, // expose on the local network (0.0.0.0), not just localhost
     proxy: {
       "/api": "http://localhost:8080",
     },

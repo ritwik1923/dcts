@@ -84,6 +84,7 @@ type Event struct {
 	MetricType string
 	Value      float64
 	Unit       string
+	TraceID    string // correlation ID for cross-boundary traceability
 	EventTS    time.Time
 }
 

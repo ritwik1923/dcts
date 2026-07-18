@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { usePoll } from "../hooks/usePoll";
 import type { Command, ConnectionType, DataCenter, DCNode } from "../types";
-import { fmt, nodeStatus, statusFor, type Status } from "../lib/status";
+import { nodeStatus, statusFor, type Status } from "../lib/status";
+import { AssetRegistry } from "../lib/domain";
 import TopologyMapper from "./TopologyMapper";
+import CommandDetailDialog from "./CommandDetailDialog";
 
 // Whole-data-centre orchestration graph: servers centre, water pumps left, PDUs right.
 // Solid edge = active connection, dashed = standby backup. Edges and node colors animate
@@ -66,10 +68,7 @@ function NodeRect({ n, pos, isTarget, dim, flash, onClick }: { n: DCNode; pos: P
   const c = nodeColor(n, isTarget);
   const m = n.current_metrics;
   const cx = pos.x + NW / 2;
-  let line2 = "";
-  if (isTarget) line2 = `${fmt(m.temperature_c)}°C · ${fmt(m.power_kw)}kW`;
-  else if (connForType(n.type) === "coolant") line2 = `out ${fmt(m.water_outlet_l_min, 0)}/${fmt(m.water_capacity_l_min, 0)}`;
-  else line2 = `${fmt(m.current_wattage_w, 0)}/${fmt(m.power_capacity_w, 0)} W`;
+  const line2 = AssetRegistry.getFactory(n.type).createPresenter().getGraphLabel(m);
 
   return (
     <g onClick={onClick} className={onClick ? "cursor-pointer" : undefined} style={{ opacity: dim ? 0.55 : 1, transition: "opacity .4s" }}>
@@ -106,6 +105,7 @@ export default function DataCenterGraph({ onOpen }: { onOpen: (id: string) => vo
   const { data, refresh } = usePoll<DataCenter>(api.getDataCenter, 2500, []);
   const [flashAsset, setFlashAsset] = useState<string | null>(null);
   const [mapping, setMapping] = useState(false);
+  const [selectedCmd, setSelectedCmd] = useState<Command | null>(null);
   const lastCmd = useRef<string | null>(null);
 
   const nodes = data?.nodes ?? [];
@@ -222,7 +222,8 @@ export default function DataCenterGraph({ onOpen }: { onOpen: (id: string) => vo
             {commands.map((c, i) => (
               <li
                 key={c.command_id}
-                className={`rounded-md border p-2 ${i === 0 ? "border-indigo-300 bg-indigo-50" : "border-slate-100"}`}
+                className={`rounded-md border p-2 cursor-pointer hover:bg-indigo-50/60 transition-colors ${i === 0 ? "border-indigo-300 bg-indigo-50" : "border-slate-100"}`}
+                onClick={() => setSelectedCmd(c)}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-slate-800">{actionText(c)}</span>
@@ -249,6 +250,8 @@ export default function DataCenterGraph({ onOpen }: { onOpen: (id: string) => vo
           }}
         />
       )}
+
+      {selectedCmd && <CommandDetailDialog command={selectedCmd} onClose={() => setSelectedCmd(null)} onChanged={refresh} />}
     </div>
   );
 }
